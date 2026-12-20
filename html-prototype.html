@@ -1,0 +1,691 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Tala Dragonchaser - HTML Prototype</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      overflow: hidden;
+      background: #0a0a0f;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    }
+
+    #ui {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 100;
+    }
+
+    .hud {
+      position: absolute;
+      top: 20px;
+      left: 20px;
+      color: #fff;
+      pointer-events: auto;
+    }
+
+    .hud h1 {
+      font-size: 28px;
+      font-weight: 300;
+      letter-spacing: 4px;
+      text-transform: uppercase;
+      background: linear-gradient(135deg, #ff6b35, #febc2f);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      margin-bottom: 10px;
+    }
+
+    .hud p {
+      font-size: 14px;
+      color: #888;
+      text-transform: uppercase;
+      letter-spacing: 2px;
+    }
+
+    .stats {
+      margin-top: 15px;
+      display: flex;
+      gap: 20px;
+    }
+
+    .stat {
+      background: rgba(255,255,255,0.1);
+      padding: 8px 16px;
+      border-radius: 4px;
+      backdrop-filter: blur(10px);
+    }
+
+    .stat .label {
+      font-size: 10px;
+      color: #666;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+
+    .stat .value {
+      font-size: 18px;
+      color: #fff;
+      font-weight: bold;
+    }
+
+    .stage-info {
+      position: absolute;
+      top: 20px;
+      right: 20px;
+      background: rgba(0,0,0,0.5);
+      padding: 12px 20px;
+      border-radius: 6px;
+      backdrop-filter: blur(10px);
+      min-width: 150px;
+    }
+
+    .stage-info .stage-label {
+      font-size: 10px;
+      color: #666;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      margin-bottom: 5px;
+      display: block;
+    }
+
+    .stage-info .stage-name {
+      font-size: 18px;
+      color: #fff;
+      font-weight: bold;
+    }
+
+    .stage-info .progress {
+      width: 100%;
+      height: 8px;
+      background: rgba(255,255,255,0.2);
+      border-radius: 4px;
+      overflow: hidden;
+      margin-top: 10px;
+    }
+
+    .stage-info .progress-bar {
+      height: 100%;
+      background: linear-gradient(90deg, #ff6b35, #febc2f);
+      width: 0%;
+      transition: width 0.3s ease;
+    }
+
+    .controls-hint {
+      position: absolute;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      color: #888;
+      font-size: 12px;
+      letter-spacing: 1px;
+    }
+
+    .controls-hint span {
+      display: inline-block;
+      width: 16px;
+      height: 16px;
+      background: #fff;
+      margin: 0 2px;
+      border-radius: 2px;
+    }
+
+    .menu-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0,0,0,0.8);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      z-index: 200;
+      color: #fff;
+    }
+
+    .menu-overlay h1 {
+      font-size: 48px;
+      margin-bottom: 20px;
+      background: linear-gradient(135deg, #ff6b35, #febc2f);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .menu-overlay p {
+      font-size: 16px;
+      margin-bottom: 30px;
+      color: #666;
+    }
+
+    .menu-btn {
+      background: transparent;
+      border: 2px solid #fff;
+      color: #fff;
+      padding: 12px 30px;
+      font-size: 16px;
+      text-transform: uppercase;
+      letter-spacing: 2px;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      margin: 10px;
+    }
+
+    .menu-btn:hover {
+      background: #fff;
+      color: #0a0a0f;
+    }
+
+    .credits {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      color: #666;
+      font-size: 11px;
+      letter-spacing: 1px;
+    }
+  </style>
+</head>
+<body>
+  <div id="ui">
+    <div class="hud">
+      <h1>Tala Dragonchaser</h1>
+      <p>3D Action RPG Boss Rush</p>
+      <div class="stats">
+        <div class="stat">
+          <div class="label">HP</div>
+          <div class="value" id="player-hp">100</div>
+        </div>
+        <div class="stat">
+          <div class="label">Stage</div>
+          <div class="value" id="stage-name">Forest</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="stage-info" id="stage-info">
+      <div class="stage-label">Area</div>
+      <div class="stage-name" id="area-name">The Forest</div>
+      <div class="progress">
+        <div class="progress-bar" id="progress-bar" style="width: 0%"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="controls-hint">
+    <span style="background: #ff6b35;"></span>
+    <span style="background: #febc2f;"></span>
+    <span style="background: #4ade80;"></span>
+    <span style="background: #6366f1;"></span>
+    <span style="background: a855f"></span>
+    <span style="background: #f472b6;"></span>
+  </div>
+
+  <credits class="credits">
+    Tala Dragonchaser prototype | Built with Three.js + Plain JS
+  </credits>
+
+  <!-- Menu Overlay -->
+  <div id="menu-overlay" class="menu-overlay">
+    <h1>Tala Dragonchaser</h1>
+    <p>3D Action RPG Boss Rush</p>
+    <button class="menu-btn" id="start-btn">Mulai Permainan</button>
+    <button class="menu-btn" id="credits-btn">Keluar</button>
+  </div>
+
+  <script type="module">
+    // Import Three.js via CDN
+    import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+    import { OrbitControls } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/controls/OrbitControls.js';
+    import { RGBELoader } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/RGBELoader.js';
+    import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js';
+
+    // --- GAME CONFIG ---
+    const GAME = {
+      currentStage: 0,
+      totalStages: 5,
+      stageData: [
+        { name: 'The Forest', enemies: 5, bossHP: 0, music: 'forest' },
+        { name: 'The Cave', enemies: 8, bossHP: 30, music: 'cave' },
+        { name: 'The Ruins', enemies: 10, bossHP: 50, music: 'ruins' },
+        { name: 'The Sky', enemies: 12, bossHP: 80, music: 'sky' },
+        { name: 'Dragon Vyrax', enemies: 0, bossHP: 500, music: 'boss' }
+      ],
+      player: {
+        hp: 100,
+        maxHp: 100,
+        speed: 5,
+        attackCooldown: 0,
+        attackRange: 3,
+        isAttacking: false
+      },
+      enemies: [],
+      boss: null,
+      clock: new THREE.Clock()
+    };
+
+    // --- THREE SETUP ---
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x0a0a1a);
+
+    const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 1000);
+    camera.position.set(0, 5, 12);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(window.devicePixelRatio);
+    renderer.shadowMap.enabled = true;
+    document.body.appendChild(renderer.domElement);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.05;
+    controls.maxPolarAngle = Math.PI / 2.2;
+
+    // Lighting
+    const ambientLight = new THREE.AmbientLight(0x404060, 0.5);
+    scene.add(ambientLight);
+
+    const dirLight = new THREE.DirectionalLight(0xffffff, 0.8);
+    dirLight.position.set(10, 15, 10);
+    dirLight.castShadow = true;
+    dirLight.shadow.mapSize.width = 2048;
+    dirLight.shadow.mapSize.height = 2048;
+    dirLight.shadow.camera.near = 0.5;
+    dirLight.shadow.camera.far = 50;
+    dirLight.shadow.bias = -0.0001;
+    scene.add(dirLight);
+
+    // Ground
+    const groundGeo = new THREE.PlaneGeometry(100, 100);
+    const groundMat = new THREE.MeshStandardMaterial({ color: 0x2a4b5c, roughness: 0.8 });
+    const ground = new THREE.Mesh(groundGeo, groundMat);
+    ground.rotation.x = -Math.PI / 2;
+    ground.receiveShadow = true;
+    scene.add(ground);
+
+    // Skybox-like fog
+    scene.fog = new THREE.Fog(0x0a0a1a, 20, 60);
+
+    // --- PLAYER ---
+    const playerGeometry = new THREE.CylinderGeometry(0.5, 0.5, 2, 32);
+    const playerMaterial = new THREE.MeshStandardMaterial({ color: 0x8b4513 });
+    const playerMesh = new THREE.Mesh(playerGeometry, playerMaterial);
+    playerMesh.castShadow = true;
+    playerMesh.position.y = 1;
+    scene.add(playerMesh);
+
+    // Player state
+    const keys = {
+      w: false, a: false, s: false, d: false,
+      space: false, f: false, mouse0: false
+    };
+
+    const player = {
+      position: new THREE.Vector3(0, 1, 0),
+      velocity: new THREE.Vector3(0, 0, 0),
+      direction: new THREE.Vector3(0, 0, 0),
+      hp: GAME.player.maxHp,
+      isGrounded: true,
+      attackCooldown: 0,
+      lastAttack: 0
+    };
+
+    // Input
+    window.addEventListener('keydown', (e) => {
+      switch(e.code) {
+        case 'KeyW': keys.w = true; break;
+        case 'KeyA': keys.a = true; break;
+        case 'KeyS': keys.s = true; break;
+        case 'KeyD': keys.d = true; break;
+        case 'Space': keys.space = true; break;
+        case 'KeyF': keys.f = true; break;
+        case 'Mouse0': keys.mouse0 = true; break;
+      }
+    });
+
+    window.addEventListener('keyup', (e) => {
+      switch(e.code) {
+        case 'KeyW': keys.w = false; break;
+        case 'KeyA': keys.a = false; break;
+        case 'KeyS': keys.s = false; break;
+        case 'KeyD': keys.d = false; break;
+        case 'Space': keys.space = false; break;
+        case 'KeyF': keys.f = false; break;
+        case 'Mouse0': keys.mouse0 = false; break;
+      }
+    });
+
+    // Mouse position for attack direction
+    const mouse = { x: 0, y: 0 };
+    window.addEventListener('mousemove', (e) => {
+      mouse.x = (e.clientX / window.innerWidth) * 2 - 1;
+      mouse.y = -(e.clientY / window.innerHeight) * 2 + 1;
+    });
+
+    // --- ENEMY ---
+    class Enemy {
+      constructor(x, z, type = 'basic') {
+        this.type = type;
+        this.baseType = type;
+        
+        const types = {
+          basic: { color: 0x8b0000, health: 30, size: 0.5, speed: 3, damage: 10 },
+          slime: { color: 0xffd700, health: 45, size: 0.6, speed: 2, damage: 15, split: true },
+          archer: { color: 0xff4500, health: 35, size: 0.4, speed: 2.5, damage: 8, range: 6, fireRate: 2000 },
+          guardian: { color: 0x1e90ff, health: 50, size: 0.7, speed: 2, damage: 12, shield: true },
+          elite: { color: 0xffd700, health: 80, size: 0.6, speed: 4, damage: 20, rarity: 'gold' }
+        };
+
+        const config = types[type] || types.basic;
+        this.color = config.color;
+        this.health = config.health;
+        this.maxHealth = config.health;
+        this.size = config.size;
+        this.speed = config.speed;
+        this.damage = config.damage;
+        this.isAlive = true;
+
+        // Mesh
+        const geo = new THREE.SphereGeometry(this.size, 32, 32);
+        const mat = new THREE.MeshStandardMaterial({ color: this.color });
+        this.mesh = new THREE.Mesh(geo, mat);
+        this.mesh.position.set(x, this.size / 2, z);
+        this.mesh.castShadow = true;
+        this.mesh.receiveShadow = true;
+        scene.add(this.mesh);
+
+        // AI state
+        this.state = 'patrol';
+        this.patrolAngle = Math.random() * Math.PI * 2;
+        this.patrolRadius = 5;
+        this.targetPos = new THREE.Vector3(x, 0, z);
+        this.lastAttack = 0;
+        this.attackCooldown = 0;
+      }
+
+      update(delta, playerPos) {
+        if (!this.isAlive) return;
+
+        // Direction to player
+        const dir = new THREE.Vector3();
+        dir.subVectors(playerPos, this.mesh.position);
+        const distance = dir.length();
+        
+        // Normalize
+        if (distance > 0) {
+          dir.normalize();
+        }
+
+        // AI Behavior based on state
+        switch(this.state) {
+          case 'patrol':
+            this.patrolAngle += 0.02 * delta;
+            this.mesh.position.x = this.targetPos.x + Math.cos(this.patrolAngle) * this.patrolRadius;
+            this.mesh.position.z = this.targetPos.z + Math.sin(this.patrolAngle) * this.patrolRadius;
+            
+            // Switch to chase if player close
+            if (distance < 15) {
+              this.state = 'chase';
+            }
+            break;
+
+          case 'chase':
+            // Move toward player
+            this.mesh.position.x += dir.x * this.speed * delta;
+            this.mesh.position.z += dir.z * this.speed * delta;
+
+            // Check attack range
+            if (distance < this.attackRange || (this.type === 'basic' && distance < 3)) {
+              this.state = 'attack';
+            }
+            break;
+
+          case 'attack':
+            // Swing attack
+            if (this.attackCooldown <= 0) {
+              // Deal damage
+              player.hp -= this.damage;
+              document.getElementById('player-hp').innerText = Math.max(0, player.hp);
+              this.attackCooldown = 1; // 1 second cooldown
+              this.state = 'chase'; // Reset after attack
+            }
+            this.attackCooldown -= delta;
+            break;
+        }
+
+        // Keep at ground level
+        this.mesh.position.y = this.size / 2;
+
+        // Death
+        if (this.health <= 0 && this.isAlive) {
+          this.isAlive = false;
+          this.mesh.visible = false;
+          // Remove after delay
+          setTimeout(() => {
+            scene.remove(this.mesh);
+          }, 1000);
+        }
+      }
+    }
+
+    // --- BOSS ---
+    class Boss {
+      constructor() {
+        this.health = 500;
+        this.maxHealth = 500;
+        this.phase = 1;
+        this.isAlive = true;
+        this.attackTimer = 0;
+        this.phaseTimer = 0;
+
+        // Mesh - larger dragon-like
+        const geo = new THREE.SphereGeometry(2, 64, 64);
+        const mat = new THREE.MeshStandardMaterial({ color: 0x1a5c2e });
+        this.mesh = new THREE.Mesh(geo, mat);
+        this.mesh.position.set(0, 4, 0);
+        this.mesh.castShadow = true;
+        scene.add(this.mesh);
+
+        // Phase configs
+        this.phases = [
+          { name: 'Phase 1', color: 0x1a5c2e, damage: 10, cooldown: 2, special: 'fireball' },
+          { name: 'Phase 2', color: 0xffa500, damage: 20, cooldown: 1.5, special: 'homing' },
+          { name: 'Phase 3', color: 0xff0000, damage: 40, cooldown: 1, special: 'charge', enraged: true }
+        ];
+      }
+
+      update(delta, playerPos) {
+        if (!this.isAlive) return;
+
+        // Phase transition based on health
+        const percent = this.health / this.maxHealth;
+        
+        if (percent > 0.67 && this.phase < 1) {
+          this.phase = 1;
+          this.mesh.material.color.set(this.phases[0].color);
+          this.attackTimer = this.phases[0].cooldown * 1000;
+          console.log('Transition to Phase 1');
+        } else if (percent > 0.33 && this.phase < 2) {
+          this.phase = 2;
+          this.mesh.material.color.set(this.phases[1].color);
+          this.attackTimer = this.phases[1].cooldown * 1000;
+          console.log('Transition to Phase 2');
+        } else if (percent <= 0.33 && this.phase < 3) {
+          this.phase = 3;
+          this.mesh.material.color.set(this.phases[2].color);
+          this.attackTimer = this.phases[2].cooldown * 1000;
+          console.log('Transition to Phase 3 - ENRAGED');
+        }
+
+        // Attack logic
+        this.attackTimer -= delta * 1000;
+        if (this.attackTimer <= 0 && this.phase === 3) {
+          // Phase 3: Charge attack
+          // Simple: just deal damage to player
+          player.hp -= this.phases[2].damage;
+          document.getElementById('player-hp').innerText = Math.max(0, player.hp);
+          this.attackTimer = this.phases[2].cooldown * 1000;
+          console.log('Phase 3 charge!');
+        }
+        
+        // Keep boss at ground level
+        this.mesh.position.y = 4;
+
+        // Death
+        if (this.health <= 0 && this.isAlive) {
+          this.isAlive = false;
+          this.mesh.visible = false;
+          setTimeout(() => {
+            scene.remove(this.mesh);
+            alert('🏆 BOSS DEFEATED! Tala Dragonchaser Complete!');
+          }, 1000);
+        }
+      }
+    }
+
+    // --- SPAWN SYSTEM ---
+    function spawnEnemies(stageIndex, count) {
+      GAME.enemies = [];
+      const stage = GAME.stageData[stageIndex];
+      
+      for (let i = 0; i < count; i++) {
+        // Spread enemies in area
+        const angle = (i / count) * Math.PI * 2;
+        const radius = 8 + Math.random() * 10;
+        const x = Math.cos(angle) * radius;
+        const z = Math.sin(angle) * radius;
+        
+        // Random type
+        const types = ['basic', 'slime', 'archer', 'guardian'];
+        const type = types[Math.floor(Math.random() * types.length)];
+        
+        const enemy = new Enemy(x, z, type);
+        GAME.enemies.push(enemy);
+      }
+    }
+
+    // --- GAME LOOP ---
+    const mainLoop = () => {
+      const delta = GAME.clock.getDelta();
+
+      // Player movement
+      const moveSpeed = GAME.player.speed * delta;
+      const moveDir = new THREE.Vector3(
+        (keys.d ? 1 : 0) - (keys.a ? 1 : 0),
+        0,
+        (keys.s ? 1 : 0) - (keys.w ? 1 : 0)
+      ).normalize();
+
+      if (moveDir.lengthSq() > 0) {
+        player.position.copy(player.position).add(moveDir.multiplyScalar(moveSpeed));
+      }
+
+      // Jump (space)
+      if (keys.space && player.isGrounded) {
+        player.position.y += 3; // Jump impulse
+        player.isGrounded = false;
+      }
+
+      // Attack (mouse left)
+      if (keys.mouse0 && GAME.player.attackCooldown <= 0 && !player.isAttacking) {
+        GAME.player.attackCooldown = 0.5; // 0.5s cooldown
+        // Simple damage to nearby enemies
+        GAME.enemies.forEach(enemy => {
+          const dist = enemy.mesh.position.distanceTo(player.position);
+          if (dist < GAME.player.attackRange) {
+            enemy.health -= 10;
+            document.getElementById('player-hp').innerText = Math.max(0, player.hp);
+          }
+        });
+        // Reset cooldown after attack
+        setTimeout(() => {
+          GAME.player.attackCooldown = 0;
+        }, 500);
+      }
+
+      // Update attack cooldown
+      if (GAME.player.attackCooldown > 0) {
+        GAME.player.attackCooldown -= delta;
+      }
+
+      // Update player mesh position
+      playerMesh.position.copy(player.position);
+
+      // Camera follow
+      camera.position.x += (player.position.x - camera.position.x) * 0.1;
+      camera.position.y += (player.position.y + 2 - camera.position.y) * 0.1;
+      camera.position.z += (player.position.z * 2 - camera.position.z) * 0.1;
+      camera.lookAt(player.position.x, player.position.y, player.position.z);
+      controls.update();
+
+      // Update enemies
+      GAME.enemies.forEach(enemy => {
+        enemy.update(delta, player.position);
+      });
+
+      // Update boss if exists
+      if (GAME.currentStage === GAME.totalStages - 1 && !GAME.boss) {
+        GAME.boss = new Boss();
+      }
+      if (GAME.boss) {
+        GAME.boss.update(delta, player.position);
+      }
+
+      // UI updates
+      document.getElementById('player-hp').innerText = Math.max(0, player.hp);
+      document.getElementById('area-name').innerText = GAME.stageData[GAME.currentStage].name;
+      
+      // Progress bar
+      const progress = ((GAME.currentStage + 1) / GAME.totalStages) * 100;
+      document.getElementById('progress-bar').style.width = `${progress}%`;
+
+      // Render
+      renderer.render(scene, camera);
+      requestAnimationFrame(mainLoop);
+    };
+
+    // --- START GAME ---
+    const startGame = () => {
+      // Hide menu
+      document.getElementById('menu-overlay').style.display = 'none';
+      
+      // Initialize first stage
+      GAME.currentStage = 0;
+      spawnEnemies(GAME.currentStage, 5);
+      
+      // Start loop
+      mainLoop();
+    };
+
+    // --- EVENTS ---
+    document.getElementById('start-btn').addEventListener('click', startGame);
+
+    // Resize handler
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    // Initial display
+    document.getElementById('menu-overlay').style.display = 'flex';
+    
+    // Start game loop (but paused until start)
+    requestAnimationFrame(mainLoop);
+  </script>
+</body>
+</html>
