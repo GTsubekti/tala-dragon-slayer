@@ -1,0 +1,672 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Tala Dragonchaser - World Building Preview</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { 
+      background: #0a0a1a; 
+      overflow: hidden; 
+      font-family: 'Segoe UI', sans-serif;
+    }
+    .canvas-container { width: 100vw; height: 100vh; }
+    
+    /* UI Overlay */
+    .ui-overlay {
+      position: fixed;
+      top: 20px;
+      left: 20px;
+      color: #fff;
+      pointer-events: none;
+      z-index: 10;
+      max-width: 300px;
+    }
+    .ui-overlay h1 {
+      font-size: 20px;
+      background: linear-gradient(135deg, #ff6b35, #febc2f);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      margin-bottom: 10px;
+      text-transform: uppercase;
+    }
+    .ui-overlay p {
+      font-size: 12px;
+      color: #888;
+      letter-spacing: 1px;
+      margin-bottom: 8px;
+    }
+    .ui-overlay .health-enemy {
+      background: rgba(0,0,0,0.7);
+      padding: 8px 12px;
+      border-radius: 4px;
+      margin-bottom: 8px;
+      font-family: monospace;
+    }
+    .ui-overlay .title {
+      background: #ff6b35;
+      color: #0a0a1a;
+      padding: 4px 8px;
+      border-radius: 4px;
+      font-size: 10px;
+      text-transform: uppercase;
+    }
+    .ui-overlay .player-info {
+      background: rgba(0,0,0,0.7);
+      padding: 8px 12px;
+      border-radius: 4px;
+      margin-top: 8px;
+      font-size: 11px;
+    }
+    .ui-overlay .prompt {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(0,0,0,0.8);
+      padding: 8px 16px;
+      border-radius: 4px;
+      font-size: 11px;
+      color: #fff;
+    }
+
+    /* Legend */
+    .legend {
+      position: fixed;
+      bottom: 80px;
+      left: 20px;
+      background: rgba(0,0,0,0.7);
+      padding: 12px 20px;
+      border-radius: 6px;
+      color: #fff;
+      font-size: 11px;
+      letter-spacing: 1px;
+    }
+    .legend span { display: inline-block; width: 12px; height: 12px; margin-right: 6px; border-radius: 50%; }
+  </style>
+</head>
+<body>
+  <div class="canvas-container"></div>
+  
+  <!-- UI Overlay -->
+  <div class="ui-overlay">
+    <div class="health-enemy" id="enemy-health">2011 / 2500</div>
+    <div class="title" id="battle-title">THE AWAKENING</div>
+    <div class="player-info" id="player-info">
+      <div>Name: Tala</div>
+      <div>Level: MMER V</div>
+      <div>HP: 100</div>
+    </div>
+    <div class="prompt" id="prompt">Dodge at impact to catch the wind</div>
+  </div>
+
+  <!-- Legend -->
+  <div class="legend">
+    <span style="background: #8b4513;"></span> Player Capsule
+    <span style="background: #8b0000;"></span> Enemy Naga (Boss)
+    <span style="background: #ffd700;"></span> Ability: Fireball (1s)
+    <span style="background: #ffa500;"></span> Ability: Inferno (4s)
+    <span style="background: #ff4500;"></span> Ability: Meteor Rain
+    <span style="background: #1a5c2e;"></span> Environment: Green Hills
+  </div>
+
+  <script type="module">
+    import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+    
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x0a0a1a);
+    
+    const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 100);
+    camera.position.set(0, 10, 20);
+    
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(window.devicePixelRatio);
+    renderer.shadowMap.enabled = true;
+    document.querySelector('.canvas-container').appendChild(renderer.domElement);
+    
+    // === LIGHTING ===
+    const ambientLight = new THREE.AmbientLight(0x404060, 0.5);
+    scene.add(ambientLight);
+    
+    const dirLight = new THREE.DirectionalLight(0xffffff, 0.8);
+    dirLight.position.set(5, 12, 8);
+    dirLight.shadow.mapSize.width = 2048;
+    dirLight.shadow.mapSize.height = 2048;
+    scene.add(dirLight);
+    
+    // === GROUND / TERRAIN ===
+    // Tebing rimbun (lush green hills)
+    const hillGeo = new THREE.PlaneGeometry(100, 100);
+    const hillMat = new THREE.MeshStandardMaterial({ color: 0x2d5a27, roughness: 0.6 });
+    const hills = new THREE.Mesh(hillGeo, hillMat);
+    hills.rotation.x = -Math.PI / 2;
+    hills.receiveShadow = true;
+    scene.add(hills);
+    
+    // Add some smaller hills/mounds
+    for (let i = 0; i < 5; i++) {
+      const smallHillGeo = new THREE.SphereGeometry(3 + Math.random() * 4, 32, 32);
+      const smallHillMat = new THREE.MeshStandardMaterial({ color: 0x3a7d33, roughness: 0.7 });
+      const smallHill = new THREE.Mesh(smallHillGeo, smallHillMat);
+      smallHill.position.set((Math.random() - 0.5) * 20, 2 + Math.random() * 5, (Math.random() - 0.5) * 30);
+      smallHill.castShadow = true;
+      scene.add(smallHill);
+    }
+    
+    // Trees
+    for (let i = 0; i < 8; i++) {
+      const trunkGeo = new THREE.CylinderGeometry(0.5, 1, 8 + Math.random() * 6, 12);
+      const trunkMat = new THREE.MeshStandardMaterial({ color: 0x8b5a2b });
+      const trunk = new THREE.Mesh(trunkGeo, trunkMat);
+      trunk.position.set((Math.random() - 0.5) * 25, 2 + Math.random() * 5, (Math.random() - 0.5) * 30);
+      trunk.rotation.z = Math.random() * Math.PI;
+      trunk.castShadow = true;
+      scene.add(trunk);
+      
+      // Foliage
+      const leavesGeo = new THREE.SphereGeometry(1.5 + Math.random() * 2, 32, 32);
+      const leavesMat = new THREE.MeshStandardMaterial({ color: 0x3d8b40 });
+      const leaves = new THREE.Mesh(leavesGeo, leavesMat);
+      leaves.position.set(trunk.position.x, trunk.position.y + 3 + Math.random() * 3, trunk.position.z);
+      leaves.castShadow = true;
+      scene.add(leaves);
+    }
+    
+    // Sky atmosphere
+    const skyGeo = new THREE.SphereGeometry(50, 32, 32);
+    const skyMat = new THREE.MeshBasicMaterial({ color: 0x87ceeb, side: THREE.BackSide });
+    const sky = new THREE.Mesh(skyGeo, skyMat);
+    scene.add(sky);
+    
+    // Clouds
+    for (let i = 0; i < 6; i++) {
+      const cloudGeo = new THREE.SphereGeometry(2 + Math.random() * 3, 16, 16);
+      const cloudMat = new THREE.MeshBasicMaterial({ color: 0xffffff, opacity: 0.7, transparent: true });
+      const cloud = new THREE.Mesh(cloudGeo, cloudMat);
+      cloud.position.set((Math.random() - 0.5) * 15, 5 + Math.random() * 5, (Math.random() - 0.5) * 30);
+      cloud.scale.set(1, 0.8, 1);
+      scene.add(cloud);
+    }
+    
+    // === PLAYER: TALA ===
+    // Capsule-shaped player
+    const playerGeometry = new THREE.CylinderGeometry(0.5, 0.5, 2, 32);
+    const playerMaterial = new THREE.MeshStandardMaterial({ color: 0x8b4513 });
+    const playerMesh = new THREE.Mesh(playerGeometry, playerMaterial);
+    playerMesh.castShadow = true;
+    playerMesh.position.y = 1;
+    playerMesh.position.x = -3; // Player starts at left side
+    scene.add(playerMesh);
+    
+    // Player details (visual markers)
+    // Head/upper body detail
+    const headGeo = new THREE.SphereGeometry(0.3, 16, 16);
+    const headMat = new THREE.MeshStandardMaterial({ color: 0x8b4513 });
+    const headMesh = new THREE.Mesh(headGeo, headMat);
+    headMesh.position.set(0, 1.5, 0);
+    playerMesh.add(headMesh);
+    
+    // Eyes - yellow-orange with eyebrows
+    const eyeGeo = new THREE.SphereGeometry(0.08, 8, 8);
+    const eyeMat = new THREE.MeshStandardMaterial({ color: 0xffa500 });
+    const leftEye = new THREE.Mesh(eyeGeo, eyeMat);
+    leftEye.position.set(-0.2, 1.6, 0.5);
+    headMesh.add(leftEye);
+    const rightEye = new THREE.Mesh(eyeGeo, eyeMat);
+    rightEye.position.set(0.2, 1.6, 0.5);
+    headMesh.add(rightEye);
+    
+    // Horns - two long curving horns backward-up, cream-brown
+    const hornGeo = new THREE.CylinderGeometry(0.05, 0.2, 1.5, 8);
+    const hornMat = new THREE.MeshStandardMaterial({ color: 0xf5e1a4 });
+    const leftHorn = new THREE.Mesh(hornGeo, hornMat);
+    leftHorn.rotation.z = Math.PI / 6;
+    leftHorn.rotation.y = -Math.PI / 4;
+    leftHorn.position.set(-0.3, 1.2, -0.2);
+    headMesh.add(leftHorn);
+    const rightHorn = new THREE.Mesh(hornGeo, hornMat);
+    rightHorn.rotation.z = Math.PI / 6;
+    rightHorn.rotation.y = Math.PI / 4;
+    rightHorn.position.set(0.3, 1.2, -0.2);
+    headMesh.add(rightHorn);
+    
+    // Mustache/lines from chin - orange-red
+    const mouthLineGeo = new THREE.PlaneGeometry(0.4, 0.05);
+    const mouthLineMat = new THREE.MeshStandardMaterial({ color: 0xff5555 });
+    const mouthLine = new THREE.Mesh(mouthLineGeo, mouthLineMat);
+    mouthLine.position.set(0, 1.1, 0.3);
+    mouthLine.rotation.x = Math.PI / 8;
+    headMesh.add(mouthLine);
+    
+    // Body texture: olive dark green with texture
+    // We'll use a second material pass concept - for now, just the base color
+    // Belly and lower neck cream-yellow pale with horizontal plates
+    const plateGeo = new THREE.BoxGeometry(0.3, 0.1, 0.1);
+    const plateMat = new THREE.MeshStandardMaterial({ color: 0xf0e68c });
+    for (let i = 0; i < 5; i++) {
+      const plate = new THREE.Mesh(plateGeo, plateMat);
+      plate.position.set(0, 1 - 0.2 * i, -0.5 + 0.05 * i);
+      playerMesh.add(plate);
+    }
+    
+    // Spines along neck and back - row of spines with orange-red tips
+    for (let i = 0; i < 8; i++) {
+      const spineGeo = new THREE.ConeGeometry(0.1, 0.8, 8);
+      const spineMat = new THREE.MeshStandardMaterial({ color: 0x2d5a27 });
+      const spine = new THREE.Mesh(spineGeo, spineMat);
+      spine.position.set((i - 3) * 0.2, 1.2 + i * 0.1, -0.5);
+      spine.rotation.z = Math.PI / 2;
+      // Orange-red tips - we'll just color the whole spine
+      spine.children[0].material.color.set(0xff4500); // Make cone orange-red
+      playerMesh.add(spine);
+    }
+    
+    // Front legs - muscular, one leg lifted slightly forward
+    const legGeo = new THREE.CylinderGeometry(0.15, 0.15, 1.2, 12);
+    const legMat = new THREE.MeshStandardMaterial({ color: 0x8b4513 });
+    
+    // Front left leg - grounded
+    const frontLeftLeg = new THREE.Mesh(legGeo, legMat);
+    frontLeftLeg.position.set(-0.5, 0.3, 0.8);
+    frontLeftLeg.rotation.z = -Math.PI / 8;
+    playerMesh.add(frontLeftLeg);
+    
+    // Front right leg - lifted slightly forward
+    const frontRightLeg = new THREE.Mesh(legGeo, legMat);
+    frontRightLeg.position.set(0.5, 0.3, 0.5);
+    frontRightLeg.rotation.z = Math.PI / 8;
+    // Lifted position
+    frontRightLeg.position.y = 0.1;
+    playerMesh.add(frontRightLeg);
+    
+    // Back legs - thick with thigh muscles visible
+    const backLegGeo = new THREE.CylinderGeometry(0.25, 0.25, 1.5, 12);
+    const backLegMat = new THREE.MeshStandardMaterial({ color: 0x8b4513 });
+    
+    // Back left leg
+    const backLeftLeg = new THREE.Mesh(backLegGeo, backLegMat);
+    backLeftLeg.position.set(-0.8, 0, 1.5);
+    backLeftLeg.rotation.z = Math.PI / 6;
+    playerMesh.add(backLeftLeg);
+    
+    // Back right leg - thicker appearance
+    const backRightLeg = new THREE.Mesh(backLegGeo, backLegMat);
+    backRightLeg.position.set(0.8, 0, 1.3);
+    backRightLeg.scale.set(1.2, 1, 1); // Make thicker
+    backRightLeg.rotation.z = -Math.PI / 6;
+    playerMesh.add(backRightLeg);
+    
+    // Tail - long and ramp, curving to left side
+    const tailSegments = 8;
+    const group = new THREE.Group();
+    for (let i = 0; i < tailSegments; i++) {
+      const segmentGeo = new THREE.CylinderGeometry(0.1 * (1 - i/8), 0.15 * (1 - i/8), 0.5, 8);
+      const segmentMat = new THREE.MeshStandardMaterial({ color: 0x2d5a27 });
+      const segment = new THREE.Mesh(segmentGeo, segmentMat);
+      segment.position.y = -0.3 * i;
+      segment.rotation.z = Math.PI / 2;
+      segment.rotation.y = (i / tailSegments) * Math.PI; // curve to left
+      group.add(segment);
+    }
+    group.position.set(0, -0.2, 2.5);
+    group.rotation.z = Math.PI / 4;
+    group.rotation.y = -Math.PI / 8;
+    // Tail tip - orange-red fin/fringe
+    const tipGeo = new THREE.ConeGeometry(0.2, 0.5, 8);
+    const tipMat = new THREE.MeshStandardMaterial({ color: 0xff4500 });
+    const tailTip = new THREE.Mesh(tipGeo, tipMat);
+    tailTip.position.set(0, -1.5, 0);
+    group.add(tailTip);
+    group.position.set(0, -0.5, 2.8);
+    playerMesh.add(group);
+    
+    // Wings - Right wing visible, half-raised, bat shape
+    // Wing membrane dark green-brown with protruding finger bones, claws at upper edge
+    // Left back side has orange-red spike shape
+    
+    // Right wing (visible, half-raised)
+    const wingGroup = new THREE.Group();
+    
+    // Wing fingers/bones
+    for (let i = 0; i < 5; i++) {
+      const fingerGeo = new THREE.CylinderGeometry(0.05, 0.1, 2 + i * 0.5, 6);
+      const fingerMat = new THREE.MeshStandardMaterial({ color: 0x2d5a27 });
+      const finger = new THREE.Mesh(fingerGeo, fingerMat);
+      finger.position.y = -0.3 * i;
+      finger.rotation.z = Math.PI / 2;
+      finger.rotation.x = Math.PI / 4 * (1 - i/4); // angle upward
+      wingGroup.add(finger);
+    }
+    
+    // Wing membrane - dark green-brown
+    const membranePoints = [
+      new THREE.Vector3(0, 0, 0),
+      new THREE.Vector3(0.5, 0, 0),
+      new THREE.Vector3(0.8, 0.5, 0),
+      new THREE.Vector3(0.5, 1, 0),
+      new THREE.Vector3(0, 1, 0)
+    ];
+    const membraneGeo = new THREE.BufferGeometry().setFromPoints(membranePoints);
+    const membraneMat = new THREE.MeshStandardMaterial({ color: 0x1a5c2e, transparent: true, opacity: 0.6 });
+    const membrane = new THREE.Mesh(membraneGeo, membraneMat);
+    membrane.position.set(0.2, 0.5, 0);
+    wingGroup.add(membrane);
+    
+    // Claws at upper edge of wing membrane
+    for (let i = 0; i < 3; i++) {
+      const clawGeo = new THREE.ConeGeometry(0.05, 0.3, 6);
+      const clawMat = new THREE.MeshStandardMaterial({ color: 0xff5555 });
+      const claw = new THREE.Mesh(clawGeo, clawMat);
+      claw.position.set(0.4 + i * 0.1, 0.3 - i * 0.1, -0.1);
+      claw.rotation.z = Math.PI / 2;
+      claw.rotation.x = Math.PI / 4;
+      wingGroup.add(claw);
+    }
+    
+    wingGroup.position.set(-2.5, 3, 0);
+    wingGroup.rotation.z = Math.PI / 8; // half-raised
+    wingGroup.rotation.y = Math.PI / 6;
+    scene.add(wingGroup);
+    
+    // Left back side orange-red spike (possibility: folded wing end or separate spike)
+    const leftSpikeGeo = new THREE.ConeGeometry(0.1, 1, 8);
+    const leftSpikeMat = new THREE.MeshStandardMaterial({ color: 0xff4500 });
+    const leftSpike = new THREE.Mesh(leftSpikeGeo, leftSpikeMat);
+    leftSpike.position.set(2.5, 2.5, -1);
+    leftSpike.rotation.z = Math.PI / 4;
+    leftSpike.rotation.y = Math.PI / 6;
+    scene.add(leftSpike);
+    
+    // === BOSS: NAGA (DRAGON) ===
+    // Positioned on the right side of the scene
+    const boss = new THREE.Group();
+    boss.position.set(8, 0, 0);
+    
+    // Head detailed as described
+    const bossHead = new THREE.Group();
+    
+    // Head sphere base
+    const headGeo = new THREE.SphereGeometry(1.5, 64, 64);
+    const headMat = new THREE.MeshStandardMaterial({ color: 0x6b4226 }); // Darker for scale texture
+    const headMesh = new THREE.Mesh(headGeo, headMat);
+    bossHead.add(headMesh);
+    
+    // Two long curving horns backward-up, cream-kemokelaten
+    const hornLength = 2;
+    const hornRadiusBase = 0.2;
+    const hornRadiusTip = 0.05;
+    
+    // Left horn
+    const leftHornShape = new THREE.Shape();
+    leftHornShape.moveTo(0, 0);
+    leftHornShape.bezierCurveTo(hornRadiusBase, hornLength * 0.3, hornRadiusBase * 0.8, hornLength * 0.7, hornRadiusTip, hornLength);
+    const leftHornLatheGeo = new THREE.ShapeGeometry(leftHornShape);
+    const leftHorn = new THREE.Mesh(leftHornLatheGeo, new THREE.MeshStandardMaterial({ color: 0xf5e1a4 })); // Cream color
+    leftHorn.position.set(-0.8, 1.5, 0.5);
+    leftHorn.rotation.z = Math.PI / 8;
+    leftHorn.rotation.y = Math.PI / 6;
+    bossHead.add(leftHorn);
+    
+    // Right horn
+    const rightHornShape = new THREE.Shape();
+    rightHornShape.moveTo(0, 0);
+    rightHornShape.bezierCurveTo(hornRadiusBase, hornLength * 0.3, hornRadiusBase * 0.8, hornLength * 0.7, hornRadiusTip, hornLength);
+    const rightHornLatheGeo = new THREE.ShapeGeometry(rightHornShape);
+    const rightHorn = new THREE.Mesh(rightHornLatheGeo, new THREE.MeshStandardMaterial({ color: 0xf5e1a4 }));
+    rightHorn.position.set(0.8, 1.5, 0.5);
+    rightHorn.rotation.z = Math.PI / 8;
+    rightHorn.rotation.y = -Math.PI / 6;
+    bossHead.add(rightHorn);
+    
+    // Long pointed snout with slight open mouth showing teeth
+    const snoutGeo = new THREE.SphereGeometry(0.8, 32, 32);
+    const snoutMat = new THREE.MeshStandardMaterial({ color: 0x6b4226 });
+    const snoutMesh = new THREE.Mesh(snoutGeo, snoutMat);
+    snoutMesh.position.set(0, 0, 1.2);
+    // Slightly open mouth
+    // Add teeth
+    for (let i = 0; i < 6; i++) {
+      const toothGeo = new THREE.BoxGeometry(0.1, 0.3, 0.5);
+      const toothMat = new THREE.MeshStandardMaterial({ color: 0xffa500 });
+      const tooth = new THREE.Mesh(toothGeo, toothMat);
+      tooth.position.set(-0.25 + i * 0.1, 0.1, 1.5);
+      tooth.rotation.z = Math.PI / 4;
+      snoutMesh.add(tooth);
+    }
+    bossHead.add(snoutMesh);
+    
+    // Moncong panjang and runcing, mulut sedikit terbuka
+    // Orange-red lines from chin and dagu like mustache
+    const mustacheGeo = new THREE.PlaneGeometry(1.2, 0.05);
+    const mustacheMat = new THREE.MeshStandardMaterial({ color: 0xff5555 });
+    for (let i = 0; i < 3; i++) {
+      const mustache = new THREE.Mesh(mustacheGeo, mustacheMat);
+      mustache.position.set(0, -0.5 + i * 0.2, 1.3);
+      mustache.rotation.z = (i - 1) * Math.PI / 6;
+      bossHead.add(mustache);
+    }
+    
+    // Mata kecil dan tajam, kuning-orange dengan alis bersisik yang menonjol
+    const eyeGeo = new THREE.SphereGeometry(0.2, 16, 16);
+    const eyeMat = new THREE.MeshStandardMaterial({ color: 0xffa500 });
+    const leftEye = new THREE.Mesh(eyeGeo, eyeMat);
+    leftEye.position.set(-0.5, 1.2, 1.0);
+    // Pupil
+    const pupilGeo = new THREE.SphereGeometry(0.08, 8, 8);
+    const pupilMat = new THREE.MeshStandardMaterial({ color: 0xff6b35 });
+    const leftPupil = new THREE.Mesh(pupilGeo, pupilMat);
+    leftPupil.position.set(0.1, 0, 0.1);
+    leftEye.add(leftPupil);
+    bossHead.add(leftEye);
+    
+    const rightEye = new THREE.Mesh(eyeGeo, eyeMat);
+    rightEye.position.set(0.5, 1.2, 1.0);
+    const rightPupil = new THREE.Mesh(pupilGeo, pupilMat);
+    rightPupil.position.set(-0.1, 0, 0.1);
+    rightEye.add(rightPupil);
+    bossHead.add(rightEye);
+    
+    // Eyelashes/brows - prominent
+    const browGeo = new THREE.PlaneGeometry(0.3, 0.1);
+    const browMat = new THREE.MeshStandardMaterial({ color: 0x000000 });
+    const leftBrow = new THREE.Mesh(browGeo, browMat);
+    leftBrow.position.set(-0.6, 1.3, 1.05);
+    leftBrow.rotation.z = Math.PI / 8;
+    bossHead.add(leftBrow);
+    const rightBrow = new THREE.Mesh(browGeo, browMat);
+    rightBrow.position.set(0.6, 1.3, 1.05);
+    rightBrow.rotation.z = -Math.PI / 8;
+    bossHead.add(rightBrow);
+    
+    // Body: olive dark green with texture scales
+    const bodyGeo = new THREE.SphereGeometry(1.2, 64, 64);
+    // Apply green color with olive shade
+    const bodyMat = new THREE.MeshStandardMaterial({ color: 0x5b8a3a }); // Olive dark green
+    const bodyMesh = new THREE.Mesh(bodyGeo, bodyMat);
+    bossHead.add(bodyMesh);
+    
+    // Perut and bagian bawah leher krem-kuning pucat with horizontal plates like ular
+    const bellyPlateGeo = new THREE.BoxGeometry(0.3, 0.15, 0.2);
+    const bellyPlateMat = new THREE.MeshStandardMaterial({ color: 0xf5e6ce }); // Cream-pale
+    for (let i = 0; i < 6; i++) {
+      const plate = new THREE.Mesh(bellyPlateGeo, bellyPlateMat);
+      plate.position.set(0, -0.3 - 0.15 * i, -0.8 + 0.1 * i);
+      // Scale rotation to look horizontal
+      plate.rotation.z = Math.PI / 4;
+      bossHead.add(plate);
+    }
+    
+    // Deretan duri sepanjang leher and punggung with orange-red tips
+    for (let i = 0; i < 10; i++) {
+      const spineGeo = new THREE.ConeGeometry(0.15, 1, 12);
+      // Olive green body with orange-red tips
+      const spineColor = i < 7 ? 0x5b8a3a : 0xff4500; // First 7 olive, rest orange-red
+      const spineMat = new THREE.MeshStandardMaterial({ color: spineColor });
+      const spine = new THREE.Mesh(spineGeo, spineMat);
+      spine.position.set((i - 4) * 0.3, 0.5 + i * 0.2, -1.5 + i * 0.3);
+      spine.rotation.z = Math.PI / 2;
+      // Curve slightly
+      spine.rotation.y = (i / 10) * Math.PI / 8;
+      bossHead.add(spine);
+    }
+    
+    // Wings - Right wing visible, half-raised, bat shape
+    const bossRightWing = new THREE.Group();
+    
+    // Wing fingers
+    for (let i = 0; i < 5; i++) {
+      const fingerGeo = new THREE.CylinderGeometry(0.1, 0.15, 2 + i * 0.8, 6);
+      const fingerMat = new THREE.MeshStandardMaterial({ color: 0x5b8a3a });
+      const finger = new THREE.Mesh(fingerGeo, fingerMat);
+      finger.position.y = -0.2 * i;
+      finger.rotation.z = Math.PI / 2;
+      finger.rotation.x = Math.PI / 6 * (1 - i/4);
+      bossRightWing.add(finger);
+    }
+    
+    // Wing membrane - dark green-brown with darker hue
+    const wingMemGeo = new THREE.BufferGeometry();
+    const membranePoints = [
+      new THREE.Vector3(0, 0, 0),
+      new THREE.Vector3(1, 0, 0),
+      new THREE.Vector3(1.5, 0.8, 0),
+      new THREE.Vector3(0.8, 1.2, 0),
+      new THREE.Vector3(0, 1, 0)
+    ];
+    wingMemGeo.setFromPoints(membranePoints);
+    const wingMemMat = new THREE.MeshStandardMaterial({ color: 0x1a5c2e, transparent: true, opacity: 0.5 });
+    const wingMem = new THREE.Mesh(wingMemGeo, wingMemMat);
+    wingMem.position.set(0.5, 0.5, 0);
+    bossRightWing.add(wingMem);
+    
+    // Claws at upper edge of wing membrane
+    for (let i = 0; i < 3; i++) {
+      const clawGeo = new THREE.ConeGeometry(0.08, 0.4, 6);
+      const clawMat = new THREE.MeshStandardMaterial({ color: 0xff5555 });
+      const claw = new THREE.Mesh(clawGeo, clawMat);
+      claw.position.set(0.6 + i * 0.1, 0.2 - i * 0.1, -0.1);
+      claw.rotation.z = Math.PI / 2;
+      claw.rotation.x = Math.PI / 4;
+      bossRightWing.add(claw);
+    }
+    
+    bossRightWing.position.set(6, 4, -2);
+    bossRightWing.rotation.z = Math.PI / 6;
+    bossRightWing.rotation.y = Math.PI / 4;
+    boss.add(bossRightWing);
+    
+    // Sayap kiri belakang orange-red spike (seperti ujungnya yang terlipat)
+    const leftBackSpike = new THREE.Mesh(
+      new THREE.ConeGeometry(0.15, 1.2, 8),
+      new THREE.MeshStandardMaterial({ color: 0xff4500 })
+    );
+    leftBackSpike.position.set(-5, 3, -1);
+    leftBackSpike.rotation.z = Math.PI / 4;
+    leftBackSpike.rotation.y = -Math.PI / 6;
+    boss.add(leftBackSpike);
+    
+    // Kaki depan berotot, satu kaki terangkat sedikit ke depan
+    // Front legs
+    const frontLeftLegGeo = new THREE.CylinderGeometry(0.2, 0.2, 1.5, 12);
+    const frontRightLegGeo = new THREE.CylinderGeometry(0.2, 0.2, 1.5, 12);
+    const legMat = new THREE.MeshStandardMaterial({ color: 0x6b4226 });
+    
+    const frontLeftLeg = new THREE.Mesh(frontLeftLegGeo, legMat);
+    frontLeftLeg.position.set(3, 0.3, 2);
+    frontLeftLeg.rotation.z = -Math.PI / 6;
+    boss.add(frontLeftLeg);
+    
+    const frontRightLeg = new THREE.Mesh(frontRightLegGeo, legMat);
+    frontRightLeg.position.set(5, 0.2, 1.8);
+    frontRightLeg.position.y = 0.3; // lifted slightly forward
+    frontRightLeg.rotation.z = Math.PI / 6;
+    boss.add(frontRightLeg);
+    
+    // Kaki belakang tebal, otot paha terlihat
+    const backLeftLegGeo = new THREE.CylinderGeometry(0.3, 0.3, 1.8, 12);
+    const backRightLegGeo = new THREE.CylinderGeometry(0.3, 0.3, 1.8, 12);
+    
+    const backLeftLeg = new THREE.Mesh(backLeftLegGeo, legMat);
+    backLeftLeg.position.set(1, 0, 3);
+    backLeftLeg.rotation.z = Math.PI / 4;
+    boss.add(backLeftLeg);
+    
+    const backRightLeg = new THREE.Mesh(backRightLegGeo, legMat);
+    backRightLeg.position.set(7, 0, 2.5);
+    backRightLeg.scale.set(1.3, 1, 1); // Thicker
+    backRightLeg.rotation.z = -Math.PI / 4;
+    boss.add(backRightLeg);
+    
+    // Ekor panjang and ramping, melingkar ke sisi kiri with orange-red fin/jumbai
+    const tailGroup = new THREE.Group();
+    for (let i = 0; i < 10; i++) {
+      const segGeo = new THREE.CylinderGeometry(0.2 * (1 - i/10), 0.25 * (1 - i/10), 0.6, 8);
+      const segMat = new THREE.MeshStandardMaterial({ color: i < 7 ? 0x5b8a3a : 0xff4500 }); // Olive base, orange-red tip
+      const seg = new THREE.Mesh(segGeo, spineMat); // reuse spineMat
+      seg.position.y = -0.25 * i;
+      seg.rotation.z = Math.PI / 2;
+      // Curve to left
+      seg.rotation.y = (i / 10) * Math.PI / 6;
+      tailGroup.add(seg);
+    }
+    // Tail tip with fin/jumbai orange-red
+    const tailTipGeo = new THREE.ConeGeometry(0.3, 0.6, 8);
+    const tailTipMat = new THREE.MeshStandardMaterial({ color: 0xff4500 });
+    const tailTip = new THREE.Mesh(tailTipGeo, tailTipMat);
+    tailTip.position.set(0, -2, 0);
+    tailGroup.add(tailTip);
+    
+    tailGroup.position.set(0, -0.5, -5);
+    tailGroup.rotation.y = Math.PI / 4; // curve to left
+    tailGroup.rotation.z = Math.PI / 8;
+    boss.add(tailGroup);
+    
+    // === ADD TO MAIN SCENE ===
+    scene.add(bossHead);
+    scene.add(boss);
+    
+    // === ANIMATION LOOP ===
+    const clock = new THREE.Clock();
+    
+    function animate() {
+      const delta = clock.getDelta();
+      
+      // Camera orbit around scene
+      camera.position.x = 15 * Math.sin(delta * 0.3);
+      camera.position.z = 15 * Math.cos(delta * 0.3);
+      camera.position.y = 12 + Math.sin(delta * 0.2) * 2;
+      camera.lookAt(0, 2, 0);
+      
+      // Slow rotation of boss
+      bossHead.rotation.y += 0.01;
+      boss.rotation.y += 0.005;
+      
+      // Player slight bob
+      playerMesh.position.y = 1 + Math.sin(delta * 2) * 0.1;
+      
+      // Rotate wings slightly
+      if (wingGroup) {
+        wingGroup.rotation.y += 0.01;
+      }
+      if (bossRightWing) {
+        bossRightWing.rotation.y += 0.008;
+      }
+      
+      renderer.render(scene, camera);
+      requestAnimationFrame(animate);
+    }
+    
+    animate();
+    
+    // Handle resize
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+  </script>
+</body>
+</html>
