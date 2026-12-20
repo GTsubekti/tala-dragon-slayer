@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Tala Dragonchaser - Animation</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { 
+      background: #0a0a1a; 
+      overflow: hidden; 
+      font-family: 'Segoe UI', sans-serif;
+    }
+    .canvas-container { width: 100vw; height: 100vh; }
+    .ui-overlay {
+      position: fixed;
+      top: 20px;
+      left: 20px;
+      color: #fff;
+      pointer-events: none;
+      z-index: 10;
+    }
+    .ui-overlay h1 {
+      font-size: 24px;
+      background: linear-gradient(135deg, #ff6b35, #febc2f);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      margin-bottom: 10px;
+    }
+    .ui-overlay p {
+      font-size: 12px;
+      color: #888;
+      letter-spacing: 1px;
+    }
+    .legend {
+      position: fixed;
+      bottom: 20px;
+      left: 20px;
+      background: rgba(0,0,0,0.7);
+      padding: 12px 20px;
+      border-radius: 6px;
+      color: #fff;
+      font-size: 11px;
+      letter-spacing: 1px;
+    }
+    .legend span {
+      display: inline-block;
+      width: 12px;
+      height: 12px;
+      margin-right: 6px;
+      border-radius: 50%;
+    }
+  </style>
+</head>
+<body>
+  <div class="canvas-container"></div>
+  
+  <div class="ui-overlay">
+    <h1>Tala Dragonchaser</h1>
+    <p>3D Action RPG Boss Rush Animation</p>
+  </div>
+  
+  <div class="legend">
+    <span style="background: #8b4513;"></span> Player Capsule
+    <span style="background: #8b0000;"></span> Enemy Basic
+    <span style="background: #ffd700;"></span> Enemy Slime
+    <span style="background: #ff4500;"></span> Enemy Archer
+    <span style="background: #1e90ff;"></span> Enemy Guardian
+    <span style="background: #ffd700;"></span> Elite Enemy
+    <span style="background: #1a5c2e;"></span> Boss Dragon Vyrax
+  </div>
+
+  <script type="module">
+    import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+    
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x0a0a1a);
+    
+    const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 100);
+    camera.position.set(0, 8, 15);
+    
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(window.devicePixelRatio);
+    renderer.shadowMap.enabled = true;
+    document.querySelector('.canvas-container').appendChild(renderer.domElement);
+    
+    // Lighting
+    const ambientLight = new THREE.AmbientLight(0x404060, 0.5);
+    scene.add(ambientLight);
+    
+    const dirLight = new THREE.DirectionalLight(0xffffff, 0.8);
+    dirLight.position.set(5, 10, 7);
+    dirLight.castShadow = true;
+    scene.add(dirLight);
+    
+    // Ground
+    const groundGeo = new THREE.PlaneGeometry(50, 50);
+    const groundMat = new THREE.MeshStandardMaterial({ color: 0x2a4b5c, roughness: 0.8 });
+    const ground = new THREE.Mesh(groundGeo, groundMat);
+    ground.rotation.x = -Math.PI / 2;
+    ground.receiveShadow = true;
+    scene.add(ground);
+    
+    // Player (capsule)
+    const playerGeometry = new THREE.CylinderGeometry(0.5, 0.5, 2, 32);
+    const playerMaterial = new THREE.MeshStandardMaterial({ color: 0x8b4513 });
+    const playerMesh = new THREE.Mesh(playerGeometry, playerMaterial);
+    playerMesh.castShadow = true;
+    playerMesh.position.y = 1;
+    scene.add(playerMesh);
+    
+    // Enemies
+    const enemies = [];
+    const enemyTypes = [
+      { color: 0x8b0000, name: 'Basic', size: 0.5 },
+      { color: 0xffd700, name: 'Slime', size: 0.6 },
+      { color: 0xff4500, name: 'Archer', size: 0.4 },
+      { color: 0x1e90ff, name: 'Guardian', size: 0.7 },
+    ];
+    
+    // Create enemies in circle
+    for (let i = 0; i < 8; i++) {
+      const type = enemyTypes[Math.floor(Math.random() * enemyTypes.length)];
+      const angle = (i / 8) * Math.PI * 2;
+      const radius = 6 + Math.random() * 4;
+      const x = Math.cos(angle) * radius;
+      const z = Math.sin(angle) * radius;
+      
+      const geo = new THREE.SphereGeometry(type.size, 32, 32);
+      const mat = new THREE.MeshStandardMaterial({ color: type.color });
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.position.set(x, type.size / 2, z);
+      mesh.castShadow = true;
+      scene.add(mesh);
+      enemies.push(mesh);
+    }
+    
+    // Boss (Dragon Vyrax - simplified)
+    const bossGeometry = new THREE.SphereGeometry(2, 64, 64);
+    const bossMaterial = new THREE.MeshStandardMaterial({ color: 0x1a5c2e });
+    const bossMesh = new THREE.Mesh(bossGeometry, bossMaterial);
+    bossMesh.position.set(0, 4, 0);
+    bossMesh.castShadow = true;
+    scene.add(bossMesh);
+    
+    // Camera controls (auto-rotate)
+    let rotationSpeed = 0.01;
+    
+    // Animation loop
+    const clock = new THREE.Clock();
+    
+    function animate() {
+      const delta = clock.getDelta();
+      
+      // Rotate camera around scene
+      camera.position.x = 15 * Math.sin(delta * 0.5);
+      camera.position.z = 15 * Math.cos(delta * 0.5);
+      camera.position.y = 8 + Math.sin(delta * 0.3) * 2;
+      camera.lookAt(0, 2, 0);
+      
+      // Rotate player
+      playerMesh.rotation.y += 0.02;
+      playerMesh.position.x = Math.sin(delta * 0.3) * 2;
+      
+      // Rotate boss
+      bossMesh.rotation.y += 0.01;
+      
+      // Animate enemies (slight bob)
+      enemies.forEach((enemy, i) => {
+        enemy.position.y = enemy.userData.baseY + Math.sin(delta * 2 + i) * 0.3;
+      });
+      
+      // Light animation
+      dirLight.position.x = 5 * Math.sin(delta * 0.2);
+      dirLight.position.z = 7 * Math.cos(delta * 0.2);
+      
+      renderer.render(scene, camera);
+      requestAnimationFrame(animate);
+    }
+    
+    animate();
+    
+    // Handle resize
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+  </script>
+</body>
+</html>
